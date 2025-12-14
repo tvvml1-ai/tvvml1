@@ -1,6 +1,17 @@
+This repository contains:
+
+- A Next.js frontend (this directory)
+- A Spring Boot calendar availability service at `calendar-service/`
+
+## Calendar service
+
+See [`calendar-service/README.md`](calendar-service/README.md) for API docs and how to run it.
+
+## Frontend (Next.js)
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-## Getting Started
+### Getting Started
 
 First, run the development server:
 
