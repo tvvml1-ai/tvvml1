@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  # Nginx web server
+  nginx:
+    image: nginx:alpine
+    container_name: hotel_booking_nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./backend:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - php-fpm
+    networks:
+      - hotel_booking_network
+
+  # PHP-FPM
+  php-fpm:
+    build:
+      context: ./docker/php
+      dockerfile: Dockerfile
+    container_name: hotel_booking_php
+    volumes:
+      - ./backend:/var/www/html
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=${DB_DATABASE:-hotel_booking}
+      - DB_USERNAME=${DB_USERNAME:-hotel_user}
+      - DB_PASSWORD=${DB_PASSWORD:-hotel_password}
+    depends_on:
+      - mysql
+    networks:
+      - hotel_booking_network
+
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: hotel_booking_mysql
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-root_password}
+      - MYSQL_DATABASE=${DB_DATABASE:-hotel_booking}
+      - MYSQL_USER=${DB_USERNAME:-hotel_user}
+      - MYSQL_PASSWORD=${DB_PASSWORD:-hotel_password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - hotel_booking_network
+
+networks:
+  hotel_booking_network:
+    driver: bridge
+
+volumes:
+  mysql_data:
