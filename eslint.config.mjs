@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Backend Laravel directory
+    "backend/**",
+    // Docker directory
+    "docker/**",
   ]),
 ]);
 
