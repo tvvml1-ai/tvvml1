@@ -1,36 +1,115 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Auth + Profiles (Next.js)
 
-## Getting Started
+This project includes a minimal auth + profile system implemented with Next.js App Router route handlers.
 
-First, run the development server:
+## Getting started
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `JWT_SECRET` (recommended): HMAC secret used to sign/verify access JWTs.
+- `DB_FILE` (optional): Path to a JSON file used as a tiny persistence layer (users, profiles, refresh tokens). Defaults to `./data/db.json`.
 
-## Learn More
+## Security model (high level)
 
-To learn more about Next.js, take a look at the following resources:
+- Access token: JWT (HS256), stored in an **httpOnly** cookie (`access_token`) with a short TTL.
+- Refresh token: opaque random token stored in an **httpOnly** cookie (`refresh_token`); only its SHA-256 hash is stored in the DB file.
+- Logout revokes the refresh token.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Because cookies are used for auth, requests should be same-origin (or configured with proper CORS). Cookies use `SameSite=Lax` by default.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Frontend routes
 
-## Deploy on Vercel
+- `/auth/register` – registration form
+- `/auth/login` – login form
+- `/profile` – protected profile page (redirects to login if unauthenticated)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The UI uses `fetch(..., { credentials: "include" })` so cookies are sent.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## API endpoints
+
+All endpoints are same-origin under `/api/*`.
+
+### Register
+
+`POST /api/auth/register`
+
+```json
+{
+  "email": "user@example.com",
+  "phone": "+1 555 555 5555",
+  "password": "password123",
+  "confirmPassword": "password123"
+}
+```
+
+Creates a user (role: `guest`) and sets auth cookies.
+
+### Login
+
+`POST /api/auth/login`
+
+```json
+{ "identifier": "user@example.com", "password": "password123" }
+```
+
+Sets auth cookies.
+
+### Get current user
+
+`GET /api/auth/me`
+
+Returns the current user + profile. Requires `access_token` cookie.
+
+### Refresh
+
+`POST /api/auth/refresh`
+
+Rotates refresh token and issues a new access token. Requires `refresh_token` cookie.
+
+### Logout
+
+`POST /api/auth/logout`
+
+Revokes the refresh token (if present) and clears cookies.
+
+### Profile (current user)
+
+- `GET /api/profile`
+- `PUT /api/profile`
+
+Example update payload:
+
+```json
+{
+  "firstName": "Ada",
+  "lastName": "Lovelace",
+  "contactEmail": "ada@example.com",
+  "contactPhone": "+44 20 0000 0000",
+  "preferences": { "newsletter": true },
+  "passportNumber": "123456789",
+  "passportCountry": "GB",
+  "passportExpiry": "2030-01-01"
+}
+```
+
+### Password reset
+
+- `POST /api/auth/password-reset-request` – accepts `{ "email": "..." }`
+- `POST /api/auth/password-reset-confirm` – accepts `{ "token": "...", "newPassword": "..." }`
+
+In non-production mode, the request endpoint returns the reset token in the JSON response to simplify local testing.
+
+## Tests
+
+```bash
+npm test
+```
+
+Tests are implemented with Node's built-in test runner and cover the core auth/profile flows.
